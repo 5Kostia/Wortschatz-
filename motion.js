@@ -66,18 +66,20 @@
     if (button) choose(button);
   });
   document.addEventListener('pointerdown', e => {
-    const card = e.target.closest('.study-term')?.closest('.study-card');
-    if (!card || card.closest('[data-leaving]') || e.button !== 0 || !e.isPrimary || e.target.closest('summary,details,button')) return;
-    drag = {card, id:e.pointerId, x:e.clientX, y:e.clientY, dx:0, horizontal:false};
-    card.setPointerCapture(e.pointerId);
+    if (!e.isPrimary || e.button !== 0) return;
+    const surface = e.target.closest('#app');
+    const card = surface?.querySelector('.study:not([data-leaving]) .study-card');
+    if (!card) return;
+    drag = {surface, card, id:e.pointerId, x:e.clientX, y:e.clientY, dx:0, horizontal:false};
   });
   document.addEventListener('pointermove', e => {
     if (drag?.id !== e.pointerId) return;
-    const {card, x, y} = drag, dx = e.clientX - x, dy = e.clientY - y;
+    const {surface, card, x, y} = drag, dx = e.clientX - x, dy = e.clientY - y;
     if (!drag.horizontal) {
       if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
       if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.15) return;
       drag.horizontal = true;
+      surface.setPointerCapture(e.pointerId);
       card.classList.add('dragging');
     }
     drag.dx = dx;
@@ -92,7 +94,10 @@
       choose(card.closest('.study').querySelector('[data-v$="' + (dx < 0 ? ':y' : ':n') + '"]'));
     } else reset(card);
   }
-  for (const type of ['pointerup','pointercancel','lostpointercapture']) document.addEventListener(type, release);
+  for (const type of ['pointerup','pointercancel']) document.addEventListener(type, release);
+  document.addEventListener('lostpointercapture', e => {
+    if (e.target === drag?.surface) release(e);
+  });
   for (const type of ['gesturestart','gesturechange','dblclick']) {
     document.addEventListener(type, e => {
       if (type !== 'dblclick' || !e.target.closest('input,textarea')) e.preventDefault();
