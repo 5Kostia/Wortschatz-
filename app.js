@@ -131,9 +131,10 @@ function clearNotice() {
 }
 const show = h => { clearNotice(); $('#app').innerHTML = '<div class="screen">' + h + '</div>'; $('#app').scrollTop = 0; document.querySelectorAll('nav button').forEach((b, index) => { const active = b.dataset.v === tab; if (active) b.parentElement.style.setProperty('--tab', index); b.classList.toggle('on', active); if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); };
 const btn = (a, v, t, cls = '') => `<button class="btn ${cls}" data-a="${a}" data-v="${E(v)}">${t}</button>`;
+const prepConstruction = c => c.d + ' ' + c.pr + ' + ' + c.c;
 function reveal(c) {
   let h = c.cat === 'verb' ? `<div class="big">${E(c.d)}</div><div>${E(c.t)}</div><div class="mu">er/sie/es ${E(c.p)} · ${E(c.f)}</div>` :
-    c.cat === 'vp' ? `<div class="big">${E(c.d)} ${E(c.pr)} + ${E(c.c)}</div><div>${E(c.t)}</div>` :
+    c.cat === 'vp' ? `<div class="big">${E(prepConstruction(c))}</div><div>${E(c.t)}</div>` :
       c.a ? `<div class="big">${E(c.a)} ${E(c.d)}</div><div>${E(c.t)}</div>` : `<div class="big">${E(c.d)}</div><div>${E(c.t)}</div>`;
   if (c.l) h += `<div class="mu">Уровень: ${E(c.l)}</div>`;
   if (c.e.length) h += '<h2>Примеры</h2>' + c.e.map(x => `<div class="ex">${E(x[0])}<br><i>${E(x[1])}</i></div>`).join('');
@@ -199,9 +200,8 @@ function newCard(status = '') {
   const pool = Object.values(D).flat().filter(c => !P[key(c)] && matchesSelection(c, selection));
   if (!pool.length) return show(`<h1>Здесь всё </h1><p>В этом разделе новых слов больше нет.</p>${btn('tab', 'learn', 'Другой раздел', 'c')}`);
   const c = pool[Math.floor(Math.random() * pool.length)];
-  const term = c.cat === 'noun' ? front(c) : c.d;
-  const grammar = c.cat === 'art' ? c.a + ' ' + c.d :
-    c.cat === 'vp' ? c.pr + ' + ' + c.c : '';
+  const term = c.cat === 'vp' ? prepConstruction(c) : front(c);
+  const grammar = c.cat === 'art' ? c.a + ' ' + c.d : '';
   const examples = c.e.map(([de, ru]) =>
     `<p class="study-example"><i lang="de">${E(de)}</i><span>${E(ru)}</span></p>`).join('');
   const token = c.cat + ':' + c.idx;
@@ -227,10 +227,10 @@ function newCard(status = '') {
 function ask(c, type, flow, box, store, dir) {
   const o = type.startsWith('choice') ? L.options(c, type, c.cat === 'own' ? [...D.own, ...D.noun] : D[c.cat]) : {};
   Q = { c, type, flow, box, store, dir, opts: o.opts, ok: o.ok, done: false };
-  const T = { choice_article: 'Какой артикль?', choice_prep: 'Какой предлог и падеж?', choice_tr: c.cat === 'phr' ? 'Что означает выражение?' : 'Что значит слово?', choice_de: 'Как по-немецки?', type_tr: 'Напиши перевод на русский:', type_de: 'Напиши по-немецки' + (c.cat === 'noun' ? ' (с артиклем)' : '') + ':', type_prep: 'Напиши предлог:' }[type];
+  const T = { choice_article: 'Какой артикль?', choice_prep: 'Какой предлог и падеж?', choice_tr: c.cat === 'phr' ? 'Что означает выражение?' : 'Что значит слово?', choice_de: 'Как по-немецки?', type_tr: 'Напиши перевод на русский:', type_de: 'Напиши по-немецки' + (c.cat === 'noun' ? ' (с артиклем)' : '') + ':', type_prep: 'Напиши предлог. Падеж можно дописать.' }[type];
   const word = type === 'choice_de' || type === 'type_de' ? E(c.t) : E(c.cat === 'art' ? c.d : front(c)) + (type.endsWith('prep') ? ' …' : '');
   const core = c.d.replace('sich ', '');
-  const sub = type === 'type_de' ? `<div class="mu">Подсказка: ${E(core[0])}…, букв: ${core.length}</div>` : '';
+  const sub = type.endsWith('prep') ? `<div class="mu">${E(c.t)}</div>` : type === 'type_de' ? `<div class="mu">Подсказка: ${E(core[0])}…, букв: ${core.length}</div>` : '';
   const left = flow === 'review' ? `<div class="mu">Осталось: ${reviewQueue().length}</div>` : '';
   let body = o.opts ? o.opts.map((t, i) => btn('ans', i, E(t))).join('') : `<input type="text" id="ans" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Твой ответ">${btn('send', '', 'Проверить', 'p')}`;
   show(`${left}<div class="card"><div class="mu">${T}</div><div class="big">${word}</div>${sub}</div>${body}${btn('ans', -1, 'Не знаю', 'c')}`);
@@ -453,7 +453,7 @@ function settings() {
   <div class="card"><h2 style="margin-top:0">Способ ответов</h2>${sel('meth', [['auto', 'По этапам (сначала варианты, потом ввод)'], ['choice', 'Только варианты'], ['type', 'Только ввод вручную']], ST.method)}
   <h2>Направление вопросов</h2>${sel('dirs', [['alt', 'Чередовать'], ['de_ru', 'Немецкий → русский'], ['ru_de', 'Русский → немецкий']], ST.dir)}</div>
   <details class="card"><summary>Ручная копия прогресса</summary><p class="mu">Последняя копия: <span id="bkd">${bk}</span>.</p>${btn('bk', 'dl', 'Скачать файл', 'c')}${btn('bk', 'share', 'Поделиться файлом', 'c')}${btn('bk', 'copy', 'Скопировать текст', 'c')}<div id="bkm" class="mu"></div>
-  ${profile ? '' : `<h2>Загрузить копию</h2>${btn('imp', '', 'Выбрать файл', 'c')}${btn('impclip', '', 'Вставить из буфера', 'c')}`}</details><p class="mu">Wortschatz 2.21</p>`);
+  ${profile ? '' : `<h2>Загрузить копию</h2>${btn('imp', '', 'Выбрать файл', 'c')}${btn('impclip', '', 'Вставить из буфера', 'c')}`}</details><p class="mu">Wortschatz 2.22</p>`);
   renderCloud();
 }
 // ---------- действия ----------
