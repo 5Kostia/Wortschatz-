@@ -27,8 +27,9 @@ nav button{flex:1;background:none;border:0;color:var(--mu);font:12px inherit;pad
 :root{color-scheme:dark;--bg:#17191f;--s:#222630;--s2:#272c36;--ln:#383f4d;--tx:#f1f2f6;--mu:#afb6c5;--ac:#aac5fb}
 html{background:#20242d;height:100%}
 body{position:fixed;inset:0;height:auto}
-footer{position:relative;flex:none}
-@media (orientation:portrait){html[data-ios-standalone]{--bottom-inset:min(22px,env(safe-area-inset-bottom,0px))}}
+footer{position:fixed;inset:auto 0 0;z-index:20;background:var(--panel);border-top:1px solid var(--ln);padding-bottom:var(--safe-bottom)}
+:root{--tab-height:62px;--safe-bottom:env(safe-area-inset-bottom,0px)}
+.workspace{margin-bottom:calc(var(--tab-height) + var(--safe-bottom) + 1px)}
 #app{padding-inline:max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right))}
 h1{font-size:clamp(26px,6vw,32px);letter-spacing:-.035em;margin:6px 0 20px}
 .brand{display:flex;align-items:center;gap:11px}.brand span{display:grid;place-items:center;width:37px;height:37px;border-radius:11px;background:#809ed4;color:#17191f;font:bold italic 26px/1 system-ui}
@@ -40,9 +41,9 @@ progress::-webkit-progress-bar{background:#424a59}progress::-webkit-progress-val
 .btn{cursor:pointer;transition:transform .12s,background-color .12s}.btn:active{transform:scale(.99)}.btn:focus-visible,button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .big{line-height:1.2}.ex{border-color:#586c91;margin-top:12px}.result{animation:reveal .18s ease-out}
 @keyframes reveal{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:none}}
-nav{background:#20242d;align-items:center;padding:3px max(5px,env(safe-area-inset-right)) max(0px,calc(var(--bottom-inset,env(safe-area-inset-bottom,0px)) - var(--bottom-outside-viewport,0px))) max(5px,env(safe-area-inset-left))}
-nav button{font:500 11px/1.25 system-ui;min-height:48px;padding:3px 0;cursor:pointer}
-nav button b{width:40px;margin:auto auto 2px;line-height:23px;border-radius:9px}nav button.on b{background:#374257}
+nav{border:0;max-width:560px;margin:auto;padding:0;align-items:center;height:var(--tab-height)}
+nav button{font:500 11px/1.25 system-ui;height:100%;padding:0;cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;line-height:1.45}
+nav button b{width:40px;margin:0;line-height:23px;border-radius:9px}nav button.on b{background:#374257}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 :root{--panel:#20242d;--active:#374257;--hero:#2c3546;--ink:#17191f;--accent-text:var(--ac)}
@@ -61,7 +62,7 @@ nav button b{width:40px;margin:auto auto 2px;line-height:23px;border-radius:9px}
 
 html,body,nav{background:var(--panel)}.today{background:linear-gradient(120deg,var(--hero),var(--s))}
 .brand span,.btn.p{background:var(--ac);color:var(--ink)}.btn:active,.btn.p:active{filter:brightness(.92)}
-nav button b{display:grid;place-items:center;width:43px;height:28px}nav svg{width:22px;height:22px}nav button.on b{background:var(--active)}
+nav button b{display:grid;place-items:center;width:42px;height:29px}nav svg{width:22px;height:22px}nav button.on b{background:var(--active)}
 nav button.on,.chip.on,.milestone{color:var(--accent-text)}.chip.on,.ex{border-color:var(--accent-text)}
 progress{background:var(--ln);accent-color:var(--accent-text)}progress::-webkit-progress-bar{background:var(--ln)}progress::-webkit-progress-value{background:var(--accent-text)}
 :focus-visible{outline-color:var(--accent-text)!important}

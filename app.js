@@ -26,22 +26,6 @@ try { P = (await kvGet('progress')) || {}; activity = (await kvGet('activity')) 
 const themes = { standard: 'Стандартная', lime: 'Чёрная с зелёным', graphite: 'Чёрная с серым', powder: 'Пудровая', pink: 'Ягодная' };
 const root = document.documentElement;
 const standaloneIOS = navigator.standalone === true;
-const portrait = matchMedia('(orientation: portrait)');
-function fitBottomBar() {
-  // With viewport-fit=cover, a positive top inset indicates the app covers the status bar.
-  // Some iOS versions still end the viewport above the bottom system area.
-  const coversStatusBar = parseFloat(getComputedStyle($('#app')).paddingTop) > 18;
-  const fullWidth = Math.abs(screen.width - innerWidth) <= 1;
-  const outside = portrait.matches && coversStatusBar && fullWidth
-    ? Math.max(0, screen.height - innerHeight) : 0;
-  root.style.setProperty('--bottom-outside-viewport', outside + 'px');
-}
-if (standaloneIOS) {
-  root.dataset.iosStandalone = "";
-  fitBottomBar();
-  addEventListener('resize', fitBottomBar);
-  addEventListener('pageshow', fitBottomBar);
-}
 function applyTheme() {
   if (!Object.hasOwn(themes, ST.theme)) ST.theme = 'standard';
   root.dataset.theme = ST.theme;
@@ -193,7 +177,7 @@ function learnMenu() {
 function levelMenu(cat) {
   show(`<h1>${CATS[cat][0]}</h1><p class="mu">Какой уровень учим?</p>` + LV.filter(l => D[cat].some(c => c.l === l)).map(l => btn('lvl', cat + ':' + l, `${l} <span class="mu">(осталось ${unseen(cat, l).length})</span>`)).join('') + btn('lvl', cat + ':ALL', `Все уровни <span class="mu">(${unseen(cat, 'ALL').length})</span>`) + btn('tab', 'learn', 'Назад', 'c'));
 }
-function newCard(status = '') {
+function newCard() {
   tab = 'learn'; if (!ST.cat) return learnMenu();
   if (todayN() >= ST.limit) return show(`<h1>Готово на сегодня </h1><p>Лимит новых слов достигнут (${todayN()}/${ST.limit}). Можно повторить слова или изменить лимит в «Ещё».</p>${btn('tab', 'review', 'Повторить', 'p')}${btn('tab', 'set', 'Настройки', 'c')}`);
   const selection = activeLearn();
@@ -212,7 +196,6 @@ function newCard(status = '') {
         <div class="study-term">
           <div class="study-category">${CATS[c.cat][0]}${c.l ? ' · ' + E(c.l) : ''}</div>
           <div lang="de" class="big">${E(term)}</div>
-          <span class="swipe-cue" aria-hidden="true"></span>
         </div>
         <details class="study-disclosure">
           <summary><span>Показать ответ</span><span>Скрыть ответ</span></summary>
@@ -221,7 +204,6 @@ function newCard(status = '') {
       </article>
     </div>
     <div class="study-actions">${btn('know', token + ':y', 'Знаю', 'c')}${btn('know', token + ':n', 'Не знаю', 'c')}</div>
-    <p class="study-status" role="status">${E(status)}</p>
   </section>`);
 }
 function ask(c, type, flow, box, store, dir) {
@@ -453,7 +435,7 @@ function settings() {
   <div class="card"><h2 style="margin-top:0">Способ ответов</h2>${sel('meth', [['auto', 'По этапам (сначала варианты, потом ввод)'], ['choice', 'Только варианты'], ['type', 'Только ввод вручную']], ST.method)}
   <h2>Направление вопросов</h2>${sel('dirs', [['alt', 'Чередовать'], ['de_ru', 'Немецкий → русский'], ['ru_de', 'Русский → немецкий']], ST.dir)}</div>
   <details class="card"><summary>Ручная копия прогресса</summary><p class="mu">Последняя копия: <span id="bkd">${bk}</span>.</p>${btn('bk', 'dl', 'Скачать файл', 'c')}${btn('bk', 'share', 'Поделиться файлом', 'c')}${btn('bk', 'copy', 'Скопировать текст', 'c')}<div id="bkm" class="mu"></div>
-  ${profile ? '' : `<h2>Загрузить копию</h2>${btn('imp', '', 'Выбрать файл', 'c')}${btn('impclip', '', 'Вставить из буфера', 'c')}`}</details><p class="mu">Wortschatz 2.22</p>`);
+  ${profile ? '' : `<h2>Загрузить копию</h2>${btn('imp', '', 'Выбрать файл', 'c')}${btn('impclip', '', 'Вставить из буфера', 'c')}`}</details><p class="mu">Wortschatz 2.23</p>`);
   renderCloud();
 }
 // ---------- действия ----------
@@ -567,8 +549,7 @@ document.addEventListener('word-decision', event => {
   if (known) L.addKnown(P, k, L.KNOWN(cat), now());
   else L.addLearning(P, k, now());
   trackActivity(k, [known ? 'known' : 'started']);
-  const status = known ? 'Знакомое · проверка через 7 дней' : 'На изучении · повтор через 10 минут';
-  newCard(status);
+  newCard();
 });
 function sendAns() {
   if (!Q || Q.done) return; const t = $('#ans').value.trim(); if (!t) return; let r;

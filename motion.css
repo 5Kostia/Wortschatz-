@@ -8,9 +8,9 @@ button:active,.btn:active,.chip:active,summary:active{transform:scale(.982)}
 nav{isolation:isolate;position:relative}
 nav button{z-index:1}
 nav button.on b{background:transparent}
-.nav-track{pointer-events:none;position:absolute;inset:0 max(5px,env(safe-area-inset-right)) 0 max(5px,env(safe-area-inset-left));z-index:0}
-.nav-track i{position:absolute;top:var(--pill-top,6px);left:0;width:20%;display:grid;place-items:center;transition:transform .39s var(--ease);transform:translateX(calc(var(--tab,0)*100%))}
-.nav-track i::before{content:"";width:43px;height:28px;background:var(--active);border-radius:9px}
+.nav-track{pointer-events:none;position:absolute;inset:0;z-index:0}
+.nav-track i{position:absolute;top:calc((var(--tab-height) - 32px - 1.45 * 11px)/2);left:0;width:20%;display:grid;place-items:center;transition:transform .39s var(--ease);transform:translateX(calc(var(--tab,0)*100%))}
+.nav-track i::before{content:"";width:42px;height:29px;background:var(--active);border-radius:9px}
 details[data-expanding]{overflow:hidden}
 .picker summary::after{transition:transform .32s var(--ease)}
 .picker[open] summary,.picker[data-expanding=true] summary{background:var(--active);color:var(--accent-text);border-radius:0}
@@ -38,13 +38,10 @@ details[data-expanding]{overflow:hidden}
 .study-translation{font-size:21px;font-weight:650}
 .study-example{font-size:16px;line-height:1.45;margin:10px 0 0;padding-left:12px;border-left:2px solid var(--ln)}
 .study-example span{display:block;color:var(--mu)}
-.swipe-cue:not(:empty){position:absolute;right:10px;bottom:5px;padding:3px 9px;border-radius:8px;background:var(--active);color:var(--accent-text)}
 .study-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--ln);padding-top:4px;flex:none}
 .study-actions .btn{position:relative;margin:0;background:transparent;border:0;border-radius:0;min-height:46px;padding:8px;text-align:center}
 .study-actions .btn + .btn::before{content:"";position:absolute;left:0;top:10px;bottom:10px;border-left:1px solid var(--ln)}
 .study-actions .btn:active,.study-disclosure summary:active{background:var(--s2);transform:none}
-.study-status{text-align:center;color:var(--mu);font-size:13px;margin:0;min-height:1.6em}
-@media(prefers-reduced-motion:reduce){.study-card.dragging{rotate:none}}
 
 .picker{overflow:hidden}
 .results-periods{isolation:isolate;overflow:hidden}

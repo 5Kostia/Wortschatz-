@@ -43,7 +43,6 @@
   function reset(card) {
     card.classList.remove('dragging');
     card.style.transform = '';
-    card.querySelector('.swipe-cue').textContent = '';
   }
   function choose(button) {
     const screen = button.closest('.study');
@@ -52,12 +51,11 @@
     const card = screen.querySelector('.study-card');
     const left = button.dataset.v.endsWith(':y');
     const start = getComputedStyle(card).transform;
-    const end = 'translateX(' + (left ? -1 : 1) * (card.clientWidth + 32) + 'px) rotate(' + (left ? -9 : 9) + 'deg)';
+    const end = 'translateX(' + (left ? -1 : 1) * (card.clientWidth + 32) + 'px)';
     const commit = () => {
       if (screen.isConnected) button.dispatchEvent(new CustomEvent('word-decision', {bubbles:true}));
     };
     if (reduced.matches) return commit();
-    card.querySelector('.swipe-cue').textContent = left ? 'Знаю' : 'Не знаю';
     card.animate([{transform:start, opacity:1},{transform:end, opacity:0}],
       {duration:300,easing,fill:'forwards'}).finished.then(commit, () => {});
   }
@@ -83,8 +81,7 @@
       card.classList.add('dragging');
     }
     drag.dx = dx;
-    card.style.transform = 'translateX(' + dx + 'px) rotate(' + Math.max(-9,Math.min(9,dx/18)) + 'deg)';
-    card.querySelector('.swipe-cue').textContent = Math.abs(dx) > 24 ? (dx < 0 ? 'Знаю' : 'Не знаю') : '';
+    card.style.transform = 'translateX(' + dx + 'px)';
   });
   function release(e) {
     if (drag?.id !== e.pointerId) return;
