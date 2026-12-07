@@ -1,4 +1,4 @@
-@font-face{font-family:WortBookman;src:url("fonts/URWBookman-Demi.otf") format("opentype");font-weight:600;font-display:swap}
+@font-face{font-family:WortBookman;src:url("URWBookman-Demi.otf") format("opentype");font-weight:600;font-display:swap}
 h1.brand{font-family:WortBookman,Georgia,serif;font-weight:600;letter-spacing:-.03em}
 html,body{touch-action:pan-x pan-y}
 :root{--ease:cubic-bezier(.22,.74,.22,1)}
