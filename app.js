@@ -58,7 +58,7 @@ const key = c => c.cat + ':' + c.u, L = window.L, front = L.front;
 const startDay = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() / 1000; };
 const todayN = () => Object.values(P).filter(p => p.l >= startDay()).length;
 const unseen = (cat, lv) => D[cat].filter(c => !P[key(c)] && (lv === 'ALL' || c.l === lv));
-const dueList = pre => Object.keys(P).filter(k => P[k].d <= now() && (!pre || k.startsWith(pre + ':'))).sort((a, b) => P[a].d - P[b].d).map(k => { const [cat, ...u] = k.split(':'); const c = D[cat] && D[cat].find(x => x.u === u.join(':')); return c && { c, k }; }).filter(Boolean);
+const dueList = (pre, queue = 'regular') => Object.keys(P).filter(k => L.queueOf(k, P[k]) === queue && P[k].d <= now() && (!pre || k.startsWith(pre + ':'))).sort((a, b) => P[a].d - P[b].d).map(k => { const [cat, ...u] = k.split(':'); const c = D[cat] && D[cat].find(x => x.u === u.join(':')); return c && { c, k }; }).filter(Boolean);
 const personalIndexes = new Map(D.own.map(c => [c.u, c.idx]));
 const cardOf = (cat, idx) => cat === 'own' ? D.own.find(card => card.idx === idx) : D[cat][idx];
 function setPersonal(cards) {
@@ -90,6 +90,7 @@ function cloudValues(records) {
   setPersonal(cards);
   if (tab === 'home') home();
   else if ($('.results')) { refreshResults(true); renderSectionStats(); }
+  else if ($('#app [data-a="rev"]')) reviewMenu();
 }
 async function setAccount(next) {
   if (profile?.uid === next?.uid) return;
@@ -128,7 +129,7 @@ function clearNotice() {
   clearTimeout(noticeTimer);
   $('#notice').textContent = '';
 }
-const show = h => { clearNotice(); $('#app').innerHTML = '<div class="screen">' + h + '</div>'; $('#app').scrollTop = 0; document.querySelectorAll('nav button').forEach(b => { const active = b.dataset.v === tab; b.classList.toggle('on', active); if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); };
+const show = h => { clearNotice(); $('#app').innerHTML = '<div class="screen">' + h + '</div>'; $('#app').scrollTop = 0; document.querySelectorAll('nav button').forEach((b, index) => { const active = b.dataset.v === tab; if (active) b.parentElement.style.setProperty('--tab', index); b.classList.toggle('on', active); if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); };
 const btn = (a, v, t, cls = '') => `<button class="btn ${cls}" data-a="${a}" data-v="${E(v)}">${t}</button>`;
 function reveal(c) {
   let h = c.cat === 'verb' ? `<div class="big">${E(c.d)}</div><div>${E(c.t)}</div><div class="mu">er/sie/es ${E(c.p)} · ${E(c.f)}</div>` :
@@ -165,6 +166,7 @@ function activeLearn() {
   return [ST.cat + ':' + (ST.level || 'ALL')];
 }
 function reviewQueue() {
+  if (RC === 'known') return dueList('', 'known');
   if (RC === 'mix') return dueList().filter(({c}) => matchesSelection(c, ST.reviewMix || []));
   return dueList(RC === 'all' ? '' : RC);
 }
@@ -190,16 +192,21 @@ function learnMenu() {
 function levelMenu(cat) {
   show(`<h1>${CATS[cat][0]}</h1><p class="mu">Какой уровень учим?</p>` + LV.filter(l => D[cat].some(c => c.l === l)).map(l => btn('lvl', cat + ':' + l, `${l} <span class="mu">(осталось ${unseen(cat, l).length})</span>`)).join('') + btn('lvl', cat + ':ALL', `Все уровни <span class="mu">(${unseen(cat, 'ALL').length})</span>`) + btn('tab', 'learn', 'Назад', 'c'));
 }
-function newCard() {
+function newCard(status = 'Смахни карточку или нажми кнопку') {
   tab = 'learn'; if (!ST.cat) return learnMenu();
   if (todayN() >= ST.limit) return show(`<h1>Готово на сегодня </h1><p>Лимит новых слов достигнут (${todayN()}/${ST.limit}). Можно повторить слова или изменить лимит в «Ещё».</p>${btn('tab', 'review', 'Повторить', 'p')}${btn('tab', 'set', 'Настройки', 'c')}`);
   const selection = activeLearn();
   const pool = Object.values(D).flat().filter(c => !P[key(c)] && matchesSelection(c, selection));
   if (!pool.length) return show(`<h1>Здесь всё </h1><p>В этом разделе новых слов больше нет.</p>${btn('tab', 'learn', 'Другой раздел', 'c')}`);
   const c = pool[Math.floor(Math.random() * pool.length)];
-  if (c.cat === 'art') return ask(c, 'choice_article', 'learn', 1, null);
-  show(`<div class="card"><div class="mu">${CATS[c.cat][0]}</div><div class="big">${E(front(c))}${c.cat === 'vp' ? ' …' : ''}</div><div>${c.cat === 'vp' ? 'Знаешь, какой предлог и падеж?' : c.cat === 'phr' ? 'Знаешь, что это значит?' : 'Знаешь это слово?'}</div></div>
-  <div class="row">${btn('know', c.cat + ':' + c.idx + ':y', 'Знаю', 'c')}${btn('know', c.cat + ':' + c.idx + ':n', 'Не знаю', 'c')}</div>${btn('tab', 'learn', 'Другой раздел', 'c')}`);
+  const term = c.cat === 'vp' ? c.d + ' ' + c.pr + ' + ' + c.c : c.a ? c.a + ' ' + c.d : c.d;
+  const example = pair => `<div class="study-example"><i lang="de">${E(pair[0])}</i><br>${E(pair[1])}</div>`;
+  const more = c.e.length > 1 ? `<details><summary>Ещё примеры</summary>${c.e.slice(1).map(example).join('')}</details>` : '';
+  const token = c.cat + ':' + c.idx;
+  show(`<section class="study"><header class="study-head"><h1>Учить</h1>${btn('tab', 'learn', 'Разделы', 'c')}</header>
+    <div class="study-zone"><article class="card study-card"><div class="mu">${CATS[c.cat][0]}${c.l ? ' · ' + E(c.l) : ''}</div>
+    <div lang="de" class="big">${E(term)}</div><div>${E(c.t)}</div>${c.cat === 'verb' ? `<div class="mu">${E(c.p)} · ${E(c.f)}</div>` : ''}${c.e.length ? example(c.e[0]) : ''}${more}<span class="swipe-cue" aria-hidden="true"></span></article></div>
+    <div class="study-actions">${btn('know', token + ':y', '← Знаю', 'c')}${btn('know', token + ':n', 'Не знаю →', 'c')}</div><p class="study-status" role="status">${E(status)}</p></section>`);
 }
 function ask(c, type, flow, box, store, dir) {
   const o = type.startsWith('choice') ? L.options(c, type, c.cat === 'own' ? [...D.own, ...D.noun] : D[c.cat]) : {};
@@ -229,16 +236,18 @@ function trackActivity(cardKey, kinds, question) {
 }
 function finish(ok, unknown, given, note) {
   const c = Q.c, k = key(c); if (!Q.done) Q.previous = P[k] && { ...P[k] };
-  Q.done = true; let info;
-  if (Q.flow === 'review') {
-    const r = L.answer(P, k, ok, now()); if (Q.store) P[k].r = Q.store;
-    info = ok ? `Следующее повторение через ${L.wait(r.delay)}.` : r.nb < r.ob ? `Слово вернулось на ступень назад (повтор через ${L.wait(r.delay)}).` : `Следующая попытка через ${L.wait(r.delay)}.`;
-  } else if (ok) info = `Слово засчитано как известное. Проверю через ${L.wait(L.addKnown(P, k, L.KNOWN(c.cat), now()))}.`;
-  else info = `Добавил слово в изучение. Первое повторение через ${L.wait(L.addLearning(P, k, now()))}.`;
+  Q.done = true;
+  const checkingKnown = Q.previous && L.queueOf(k, Q.previous) === 'known';
+  if (!P[k] || (!Q.corrected && (L.queueOf(k, P[k]) !== (RC === 'known' ? 'known' : 'regular') || P[k].d > now()))) return nextReview();
+  const r = L.answer(P, k, ok, now());
+  if (Q.store) P[k].r = Q.store;
+  let info;
+  if (checkingKnown) info = ok ? '' : 'Следующая попытка через ' + L.wait(r.delay) + '.';
+  else info = ok ? `Следующее повторение через ${L.wait(r.delay)}.` : r.nb < r.ob ? `Слово вернулось на ступень назад (повтор через ${L.wait(r.delay)}).` : `Следующая попытка через ${L.wait(r.delay)}.`;
   let completion = '', particles = '';
   if (Q.flow === 'review') {
     P[k].lastReview = Q.reviewTime ??= now();
-    if (!Q.corrected && !dueList().length) {
+    if (!Q.corrected && !checkingKnown && !dueList().length) {
       const count = Object.values(P).filter(word => word.lastReview >= startDay()).length;
       const forms = { one: 'слово', few: 'слова', many: 'слов' };
       const unit = forms[new Intl.PluralRules('ru').select(count)];
@@ -250,9 +259,10 @@ function finish(ok, unknown, given, note) {
   const learned = P[k].b >= L.LEARNED && (Q.previous?.b || 0) < L.LEARNED;
   const kinds = Q.flow === 'review' ? ['reviewed'] : [ok ? 'known' : 'started'];
   if (Q.flow === 'review' && learned) kinds.push('learned');
+  if (checkingKnown && !ok) kinds.push('started');
   trackActivity(k, kinds, Q);
   const typed = Q.type.startsWith('type'), extra = Q.corrected ? '' : ok && !typed ? btn('guess', c.cat + ':' + c.idx + ':' + Q.box, 'Угадал, повторить', 'c') : !ok && typed ? btn('over', c.cat + ':' + c.idx + ':' + Q.box, 'Засчитать как верный', 'c') : '';
-  show(`<div class="result-wrap">${particles}<div class="card result"><h2 role="status" class="${ok ? 'ok' : unknown ? '' : 'bad'}" style="margin-top:0">${ok ? 'Верно!' : unknown ? 'Ответ' : 'Неверно.'}</h2>${note ? `<div class="mu">${E(note)}</div>` : ''}${!ok && given ? `<div>Твой ответ: ${E(given)}</div>` : ''}${reveal(c)}${hint(c)}${learned ? '<p class="milestone">Слово выучено</p>' : ''}<p>${info}</p></div></div>${extra}${btn(Q.flow === 'review' ? 'nextr' : 'nextl', '', 'Дальше', 'p')}`);
+  show(`<div class="result-wrap">${particles}<div class="card result"><h2 role="status" class="${ok ? 'ok' : unknown ? '' : 'bad'}" style="margin-top:0">${ok ? 'Верно' : unknown ? 'Ответ' : 'Неверно.'}</h2>${note ? `<div class="mu">${E(note)}</div>` : ''}${!ok && given ? `<div>Твой ответ: ${E(given)}</div>` : ''}${reveal(c)}${hint(c)}${learned && !checkingKnown ? '<p class="milestone">Слово выучено</p>' : ''}${info ? `<p>${info}</p>` : ''}</div></div>${extra}${btn(Q.flow === 'review' ? 'nextr' : 'nextl', '', 'Дальше', 'p')}`);
   if (completion) {
     $('#notice').textContent = completion;
     noticeTimer = setTimeout(clearNotice, 4000);
@@ -261,14 +271,20 @@ function finish(ok, unknown, given, note) {
 function nextReview() {
   tab = 'review'; const all = reviewQueue(), pick = all.filter(x => x.c !== LAST) .length ? all.filter(x => x.c !== LAST) : all;
   if (!pick.length) {
-    const nx = Object.values(D).flat().filter(c => matchesSelection(c, RC === 'mix' ? ST.reviewMix : RC === 'all' ? 'all' : [RC + ':ALL'])).map(c => P[key(c)]).filter(p => p && p.d > now()).map(p => p.d).sort((a, b) => a - b)[0];
-    return show(`<h1>${Object.keys(P).length ? 'Очередь пуста' : 'Пока нечего повторять'}</h1><p>${nx ? 'Ближайшее повторение через ' + L.wait(nx - now()) + '.' : 'Начни с «Учить».'}</p>${btn('tab', 'learn', 'Учить новые слова', 'p')}`);
+    const known = RC === 'known';
+    const selection = RC === 'mix' ? ST.reviewMix || [] : RC === 'all' || known ? 'all' : [RC + ':ALL'];
+    const nx = Object.values(D).flat().filter(c => matchesSelection(c, selection)).map(c => {
+      const k = key(c), p = P[k];
+      return p && L.queueOf(k, p) === (known ? 'known' : 'regular') && p.d > now() ? p.d : Infinity;
+    }).reduce((a,b) => Math.min(a,b), Infinity);
+    const message = Number.isFinite(nx) ? 'Ближайшее повторение через ' + L.wait(nx - now()) + '.' : known ? 'Здесь появятся слова, которые ты отметил «Знаю».' : 'Начни с «Учить».';
+    return show(`<h1>${known ? 'Знакомые слова' : Object.keys(P).length ? 'Очередь пуста' : 'Пока нечего повторять'}</h1><p>${message}</p>${btn('tab', 'review', 'К разделам повторения', 'c')}${btn('tab', 'learn', 'Учить новые слова', 'p')}`);
   }
   const { c, k } = pick[0]; LAST = c; const [type, dir, rem] = L.plan(c, P[k].b, ST, P[k].r);
   ask(c, type, 'review', P[k].b, rem, dir);
 }
 function reviewMenu() {
-  show('<h1>Что повторяем?</h1>' + btn('rev', 'all', `Все разделы (${dueList().length})`, 'p') + btn('mix','review','Выбрать разделы') + Object.keys(CATS).map(c => dueList(c).length ? btn('rev', c, `${CATS[c][0]} (${dueList(c).length})`) : '').join(''));
+  show('<h1>Что повторяем?</h1>' + btn('rev', 'all', `Все разделы (${dueList().length})`, 'p') + btn('rev', 'known', `Знакомые слова <span class="mu">(${dueList('', 'known').length})</span>`) + btn('mix','review','Выбрать разделы') + Object.keys(CATS).map(c => dueList(c).length ? btn('rev', c, `${CATS[c][0]} (${dueList(c).length})`) : '').join(''));
 }
 function refreshResults(preserveScroll = false) {
   const section = $('.results');
@@ -414,7 +430,7 @@ function settings() {
   <div class="card"><h2 style="margin-top:0">Способ ответов</h2>${sel('meth', [['auto', 'По этапам (сначала варианты, потом ввод)'], ['choice', 'Только варианты'], ['type', 'Только ввод вручную']], ST.method)}
   <h2>Направление вопросов</h2>${sel('dirs', [['alt', 'Чередовать'], ['de_ru', 'Немецкий → русский'], ['ru_de', 'Русский → немецкий']], ST.dir)}</div>
   <details class="card"><summary>Ручная копия прогресса</summary><p class="mu">Последняя копия: <span id="bkd">${bk}</span>.</p>${btn('bk', 'dl', 'Скачать файл', 'c')}${btn('bk', 'share', 'Поделиться файлом', 'c')}${btn('bk', 'copy', 'Скопировать текст', 'c')}<div id="bkm" class="mu"></div>
-  ${profile ? '' : `<h2>Загрузить копию</h2>${btn('imp', '', 'Выбрать файл', 'c')}${btn('impclip', '', 'Вставить из буфера', 'c')}`}</details><p class="mu">Wortschatz 2.17</p>`);
+  ${profile ? '' : `<h2>Загрузить копию</h2>${btn('imp', '', 'Выбрать файл', 'c')}${btn('impclip', '', 'Вставить из буфера', 'c')}`}</details><p class="mu">Wortschatz 2.18</p>`);
   renderCloud();
 }
 // ---------- действия ----------
@@ -480,7 +496,6 @@ document.addEventListener('click', e => {
     save();
     const summary = picker.querySelector('summary');
     summary.textContent = e.target.closest('label').textContent.trim();
-    picker.open = false;
     summary.focus({ preventScroll: true });
   }
 
@@ -502,9 +517,6 @@ document.addEventListener('click', e => {
   else if (a === 'lvl') { const [c, l] = v.split(':'); ST.cat = c; ST.level = l; save(); newCard(); }
   else if (a === 'cont') newCard();
   else if (a === 'rev') { RC = v; LAST = null; nextReview(); }
-  else if (a === 'know') { const [c, i, y] = v.split(':'), card = cardOf(c, +i); if (!card || P[key(card)]) return newCard();
-    if (y === 'n') { Q = { c: card, flow: 'learn', box: 1, type: 'x' }; const d = L.addLearning(P, key(card), now()); trackActivity(key(card), ['started']); show(`<div class="card result">${reveal(card)}${hint(card)}<p>Слово добавлено в изучение. Первое повторение через ${L.wait(d)}.</p></div>${btn('nextl', '', 'Дальше', 'p')}`); }
-    else ask(card, c === 'vp' ? 'choice_prep' : 'choice_tr', 'learn', 1, null); }
   else if (a === 'ans') { if (!Q || Q.done) return go('home'); const i = +v; finish(i !== -1 && i === Q.ok, i === -1, i >= 0 && Q.opts ? Q.opts[i] : '', ''); }
   else if (a === 'send') sendAns();
   else if (a === 'nextl') newCard(); else if (a === 'nextr') nextReview();
@@ -516,11 +528,23 @@ document.addEventListener('click', e => {
   }
   else if (a === 'list') { LS = { cat: v, st: 'L', n: 30 }; list(); }
   else if (a === 'lst') { LS.st = v; LS.n = 30; list(); } else if (a === 'more') { LS.n += 30; list(); }
-  else if (a === 'word') { const [c, i] = v.split(':'), card = cardOf(c, +i), p = card && P[key(card)]; if (!p) return list(); const w = p.d - now(); show(`<div class="card">${reveal(card)}<p class="mu">Ступень ${p.b} из ${L.INT.length - 1}, ${w <= 0 ? 'можно повторять уже сейчас' : 'повтор через ' + L.wait(w)}</p></div>${btn('back', v, 'Вернуть на повтор', 'p')}${btn('list', c, 'К списку', 'c')}`); }
+  else if (a === 'word') { const [c, i] = v.split(':'), card = cardOf(c, +i), p = card && P[key(card)]; if (!p) return list(); const w = p.d - now(), retired = L.queueOf(key(card), p) === 'retired'; show(`<div class="card">${reveal(card)}<p class="mu">Ступень ${p.b} из ${L.INT.length - 1}, ${retired ? 'повторение завершено' : w <= 0 ? 'можно повторять уже сейчас' : 'повтор через ' + L.wait(w)}</p></div>${btn('back', v, 'Вернуть на повтор', 'p')}${btn('list', c, 'К списку', 'c')}`); }
   else if (a === 'back') { const [c, i] = v.split(':'), card = cardOf(c, +i); if (!card || !P[key(card)]) return list(); L.giveBack(P, key(card), now()); save(key(card)); show(`<div class="card">${reveal(card)}<p>Слово вернулось на повтор: оно уже ждёт в разделе «Повторить».</p></div>${btn('list', c, 'К списку', 'c')}`); }
   else if (a === 'lim') { ST.limit = +v; save(); updateLimitButtons(); }
   else if (a === 'limset') { const n = Math.round(+$('#limc').value); if (n >= 1 && n <= 200) { ST.limit = n; save(); updateLimitButtons(); $('#limc').value = ''; } }
   else if (a === 'bk') bk(v); else if (a === 'imp') $('#imp').click(); else if (a === 'impclip') impClip();
+});
+document.addEventListener('word-decision', event => {
+  const button = event.target;
+  if (!button.closest('.study') || tab !== 'learn') return;
+  const [cat, index, choice] = button.dataset.v.split(':');
+  const card = cardOf(cat, Number(index));
+  if (!card || P[key(card)]) return newCard();
+  const k = key(card), known = choice === 'y';
+  if (known) L.addKnown(P, k, L.KNOWN(cat), now());
+  else L.addLearning(P, k, now());
+  trackActivity(k, [known ? 'known' : 'started']);
+  newCard(known ? 'Знакомое · проверка через 7 дней' : 'На изучении · повтор через 10 минут');
 });
 function sendAns() {
   if (!Q || Q.done) return; const t = $('#ans').value.trim(); if (!t) return; let r;

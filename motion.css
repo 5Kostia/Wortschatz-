@@ -1,0 +1,33 @@
+@font-face{font-family:WortBookman;src:url("fonts/URWBookman-Demi.otf") format("opentype");font-weight:600;font-display:swap}
+h1.brand{font-family:WortBookman,Georgia,serif;font-weight:600;letter-spacing:-.03em}
+html,body{touch-action:pan-x pan-y}
+:root{--ease:cubic-bezier(.22,.74,.22,1)}
+button,.chip,.picker label,summary,.mix-options label{transition:background-color .23s,color .23s,transform .18s var(--ease),border-color .23s}
+button:active,.btn:active,.chip:active,summary:active{transform:scale(.982)}
+.screen,.result{animation-duration:.32s}
+nav{isolation:isolate;position:relative}
+nav button{z-index:1}
+nav button.on b{background:transparent}
+.nav-track{pointer-events:none;position:absolute;inset:0 max(5px,env(safe-area-inset-right)) 0 max(5px,env(safe-area-inset-left));z-index:0}
+.nav-track i{position:absolute;top:var(--pill-top,6px);left:0;width:20%;display:grid;place-items:center;transition:transform .39s var(--ease);transform:translateX(calc(var(--tab,0)*100%))}
+.nav-track i::before{content:"";width:43px;height:28px;background:var(--active);border-radius:9px}
+details[data-expanding]{overflow:hidden}
+.picker summary::after{transition:transform .32s var(--ease)}
+.picker[open] summary,.picker[data-expanding=true] summary{background:var(--active);color:var(--accent-text);border-radius:11px}
+.picker label:has(input:checked),.mix-options label:has(input:checked){background:var(--active);color:var(--accent-text)}
+#app:has(.study){display:flex;flex-direction:column;overflow-x:hidden}
+.screen:has(.study),.study{display:flex;flex-direction:column;flex:1}
+.study-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.study-head h1{margin:0}
+.study-head button{width:auto;margin:0;padding:8px 12px;min-height:44px}
+.study-zone{flex:1;display:grid;align-content:center;padding:22px 0}
+.study-card{position:relative;touch-action:pan-y;user-select:none;background:linear-gradient(145deg,var(--hero),var(--s));padding:21px;border-radius:20px;box-shadow:0 6px 0 -3px var(--s2);min-height:185px;display:grid;align-content:center;gap:7px;transition:transform .28s var(--ease);cursor:grab;margin:0}
+.study-card.dragging{transition:none;cursor:grabbing}
+.study-card .big{margin:0}
+.study-example{padding-top:8px;color:var(--mu);overflow-wrap:anywhere}
+.study-card details{font-size:.92em;user-select:text}
+.study-card summary{min-height:42px;padding:10px 0;cursor:pointer}
+.swipe-cue:not(:empty){position:absolute;right:10px;top:8px;padding:3px 9px;border-radius:8px;background:var(--active);color:var(--accent-text)}
+.study-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.study-status{text-align:center;color:var(--mu);font-size:13px;margin:0;min-height:1.6em}
+@media(prefers-reduced-motion:reduce){.study-card.dragging{rotate:none}}

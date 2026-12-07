@@ -76,10 +76,43 @@
     o = shuffle(o); return { opts: o, ok: o.indexOf(r) };
   }
   // ---- прогресс: P[ключ] = {b: ступень, d: срок (сек), o: верно, f: неверно, l: когда начали учить, r: направление}
-  const addLearning = (P, k, now) => { const p = P[k] || { o: 0, f: 0 }; Object.assign(p, { b: 1, d: now + INT[1], l: now }); P[k] = p; return INT[1]; };
-  const addKnown = (P, k, box, now) => { const p = P[k] || { o: 0, f: 0 }; p.b = box; p.d = now + INT[box]; p.o++; P[k] = p; return INT[box]; };
+  // Older cards have no queue field. Only infer known cards from the original
+  // addKnown signature or an unbroken run of correct answers on such a card.
+  function queueOf(k, p) {
+    if (p.queue === 'known' || p.queue === 'retired' || p.queue === 'regular') return p.queue;
+    if (!p.l && !p.f && !p.retry) {
+      const firstBox = KNOWN(k.split(':')[0]);
+      if (p.b === firstBox && p.o === 1 && !p.lastReview) return 'known';
+      if (p.b > firstBox && p.o >= 2 && p.lastReview) return 'retired';
+    }
+    return 'regular';
+  }
+  function addLearning(P, k, now) {
+    const p = P[k] ||= { o: 0, f: 0 };
+    Object.assign(p, { b: 1, d: now + INT[1], l: now, queue: 'regular', retry: false });
+    return INT[1];
+  }
+  function addKnown(P, k, box, now) {
+    const p = P[k] ||= { o: 0, f: 0 };
+    Object.assign(p, { b: box, d: now + 7 * DAY, queue: 'known' });
+    return 7 * DAY;
+  }
   function answer(P, k, ok, now) {
     const p = P[k], old = p.b;
+    if (queueOf(k, p) === 'known') {
+      if (ok) {
+        p.queue = 'retired';
+        p.b = Math.max(old, LEARNED);
+        // A 2.17 client only compares the timestamp when building its queue.
+        p.d = Number.MAX_SAFE_INTEGER;
+        p.o++;
+      } else {
+        addLearning(P, k, now);
+        p.f++;
+      }
+      return { delay: ok ? 0 : INT[1], nb: p.b, ob: old };
+    }
+    p.queue = 'regular';
     if (!p.retry) p.b = ok ? Math.min(old + 1, INT.length - 1) : Math.max(old - 1, 1);
     p.retry = !ok;
     const delay = ok ? INT[p.b] : INT[1];
@@ -87,8 +120,8 @@
     if (ok) p.o++; else p.f++;
     return { delay, nb: p.b, ob: old };
   }
-  const giveBack = (P, k, now) => { Object.assign(P[k], { b: 1, d: now, retry: false }); };
+  const giveBack = (P, k, now) => { Object.assign(P[k], { b: 1, d: now, retry: false, queue: 'regular' }); };
   const wait = s => { const m = Math.max(1, Math.floor(s / 60)); return m < 60 ? m + ' мин' : m < 1440 ? Math.floor(m / 60) + ' ч' : Math.floor(m / 1440) + ' дн'; };
-  root.L = { INT, DAY, LEARNED, checkRu, checkDe, checkPrep, front, KNOWN, plan, options, addLearning, addKnown, answer, giveBack, wait, alts, ratio };
+  root.L = { INT, DAY, LEARNED, checkRu, checkDe, checkPrep, front, KNOWN, queueOf, plan, options, addLearning, addKnown, answer, giveBack, wait, alts, ratio };
   if (typeof module !== 'undefined') module.exports = root.L;
 })(typeof window !== 'undefined' ? window : globalThis);
