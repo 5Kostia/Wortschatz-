@@ -13,7 +13,7 @@ nav button.on b{background:transparent}
 .nav-track i::before{content:"";width:43px;height:28px;background:var(--active);border-radius:9px}
 details[data-expanding]{overflow:hidden}
 .picker summary::after{transition:transform .32s var(--ease)}
-.picker[open] summary,.picker[data-expanding=true] summary{background:var(--active);color:var(--accent-text);border-radius:11px}
+.picker[open] summary,.picker[data-expanding=true] summary{background:var(--active);color:var(--accent-text);border-radius:0}
 .picker label:has(input:checked),.mix-options label:has(input:checked){background:var(--active);color:var(--accent-text)}
 #app:has(.study){display:flex;flex-direction:column;overflow-x:hidden}
 .screen:has(.study),.study{display:flex;flex-direction:column;flex:1}
@@ -31,3 +31,9 @@ details[data-expanding]{overflow:hidden}
 .study-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .study-status{text-align:center;color:var(--mu);font-size:13px;margin:0;min-height:1.6em}
 @media(prefers-reduced-motion:reduce){.study-card.dragging{rotate:none}}
+
+.picker{overflow:hidden}
+.results-periods{isolation:isolate;overflow:hidden}
+.results-periods button{position:relative}
+.results-periods button[aria-pressed=true]{background:transparent}
+.period-fill{position:absolute;inset:0;z-index:-1;background:var(--active);border-radius:9px;pointer-events:none}

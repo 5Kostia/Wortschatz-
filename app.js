@@ -199,13 +199,12 @@ function newCard(status = 'Смахни карточку или нажми кн�
   const pool = Object.values(D).flat().filter(c => !P[key(c)] && matchesSelection(c, selection));
   if (!pool.length) return show(`<h1>Здесь всё </h1><p>В этом разделе новых слов больше нет.</p>${btn('tab', 'learn', 'Другой раздел', 'c')}`);
   const c = pool[Math.floor(Math.random() * pool.length)];
-  const term = c.cat === 'vp' ? c.d + ' ' + c.pr + ' + ' + c.c : c.a ? c.a + ' ' + c.d : c.d;
-  const example = pair => `<div class="study-example"><i lang="de">${E(pair[0])}</i><br>${E(pair[1])}</div>`;
-  const more = c.e.length > 1 ? `<details><summary>Ещё примеры</summary>${c.e.slice(1).map(example).join('')}</details>` : '';
+  const term = c.cat === 'noun' ? front(c) : c.d;
+  const prompt = c.cat === 'art' ? 'Какой артикль?' : c.cat === 'vp' ? 'Какой предлог и падеж?' : 'Как переводится?';
   const token = c.cat + ':' + c.idx;
   show(`<section class="study"><header class="study-head"><h1>Учить</h1>${btn('tab', 'learn', 'Разделы', 'c')}</header>
     <div class="study-zone"><article class="card study-card"><div class="mu">${CATS[c.cat][0]}${c.l ? ' · ' + E(c.l) : ''}</div>
-    <div lang="de" class="big">${E(term)}</div><div>${E(c.t)}</div>${c.cat === 'verb' ? `<div class="mu">${E(c.p)} · ${E(c.f)}</div>` : ''}${c.e.length ? example(c.e[0]) : ''}${more}<span class="swipe-cue" aria-hidden="true"></span></article></div>
+    <div lang="de" class="big">${E(term)}</div><div class="mu">${prompt}</div><span class="swipe-cue" aria-hidden="true"></span></article></div>
     <div class="study-actions">${btn('know', token + ':y', '← Знаю', 'c')}${btn('know', token + ':n', 'Не знаю →', 'c')}</div><p class="study-status" role="status">${E(status)}</p></section>`);
 }
 function ask(c, type, flow, box, store, dir) {
@@ -295,9 +294,16 @@ function refreshResults(preserveScroll = false) {
   results.render(section, {
     progress: P, activity, learnedBox: L.LEARNED, period: resultsPeriod,
     onPeriod: period => {
+      const from = section.querySelector('[aria-pressed=true][data-period]').getBoundingClientRect().left;
       resultsPeriod = period;
       refreshResults();
-      section.querySelector(`[data-period="${period}"]`).focus({ preventScroll: true });
+      const activeButton = section.querySelector(`[data-period="${period}"]`);
+      activeButton.focus({ preventScroll: true });
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const offset = from - activeButton.getBoundingClientRect().left;
+        activeButton.querySelector('.period-fill').animate([{transform:`translateX(${offset}px)`},{transform:'none'}], {duration:350,easing:'cubic-bezier(.22,.74,.22,1)'});
+        section.querySelector('.results-chart').animate([{opacity:.35,transform:`translateX(${offset < 0 ? 8 : -8}px)`},{opacity:1,transform:'none'}], {duration:340,easing:'ease-out'});
+      }
     }
   });
   if (oldScroll != null) section.querySelector('.results-scroll').scrollLeft = oldScroll;
@@ -430,7 +436,7 @@ function settings() {
   <div class="card"><h2 style="margin-top:0">Способ ответов</h2>${sel('meth', [['auto', 'По этапам (сначала варианты, потом ввод)'], ['choice', 'Только варианты'], ['type', 'Только ввод вручную']], ST.method)}
   <h2>Направление вопросов</h2>${sel('dirs', [['alt', 'Чередовать'], ['de_ru', 'Немецкий → русский'], ['ru_de', 'Русский → немецкий']], ST.dir)}</div>
   <details class="card"><summary>Ручная копия прогресса</summary><p class="mu">Последняя копия: <span id="bkd">${bk}</span>.</p>${btn('bk', 'dl', 'Скачать файл', 'c')}${btn('bk', 'share', 'Поделиться файлом', 'c')}${btn('bk', 'copy', 'Скопировать текст', 'c')}<div id="bkm" class="mu"></div>
-  ${profile ? '' : `<h2>Загрузить копию</h2>${btn('imp', '', 'Выбрать файл', 'c')}${btn('impclip', '', 'Вставить из буфера', 'c')}`}</details><p class="mu">Wortschatz 2.18</p>`);
+  ${profile ? '' : `<h2>Загрузить копию</h2>${btn('imp', '', 'Выбрать файл', 'c')}${btn('impclip', '', 'Вставить из буфера', 'c')}`}</details><p class="mu">Wortschatz 2.19</p>`);
   renderCloud();
 }
 // ---------- действия ----------
@@ -544,7 +550,10 @@ document.addEventListener('word-decision', event => {
   if (known) L.addKnown(P, k, L.KNOWN(cat), now());
   else L.addLearning(P, k, now());
   trackActivity(k, [known ? 'known' : 'started']);
-  newCard(known ? 'Знакомое · проверка через 7 дней' : 'На изучении · повтор через 10 минут');
+  const status = known ? 'Знакомое · проверка через 7 дней' : 'На изучении · повтор через 10 минут';
+  show(`<section class="study"><header class="study-head"><h1>Ответ</h1></header>
+    <div class="study-zone"><article class="card result">${reveal(card)}${hint(card)}</article></div>
+    ${btn('nextl', '', 'Дальше', 'p')}<p class="study-status" role="status">${status}</p></section>`);
 });
 function sendAns() {
   if (!Q || Q.done) return; const t = $('#ans').value.trim(); if (!t) return; let r;

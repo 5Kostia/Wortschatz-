@@ -85,7 +85,7 @@
     const rangeDate = period === 'year' ? date => fullDate.format(date) : dateLabel;
     const dateRange = rangeDate(buckets[0].start) + ' – ' + rangeDate(today);
     const control = Object.entries(periods).map(([id, label]) =>
-      `<button type="button" data-period="${id}" aria-pressed="${id === period}">${label}</button>`).join('');
+      `<button type="button" data-period="${id}" aria-pressed="${id === period}">${id === period ? '<span aria-hidden="true" class="period-fill"></span>' : ''}${label}</button>`).join('');
     const yTicks = Array.from({ length: 5 }, (_, i) => `<span>${count(scale - i * scale / 4)}</span>`).join('');
     const description = bucket => series.map(([kind, label]) => `${label}: ${count(bucket.cards[kind].size)}`).join(' · ');
     const plotHeight = 160, minSegmentHeight = 15;
