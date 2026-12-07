@@ -200,12 +200,29 @@ function newCard(status = 'Смахни карточку или нажми кн�
   if (!pool.length) return show(`<h1>Здесь всё </h1><p>В этом разделе новых слов больше нет.</p>${btn('tab', 'learn', 'Другой раздел', 'c')}`);
   const c = pool[Math.floor(Math.random() * pool.length)];
   const term = c.cat === 'noun' ? front(c) : c.d;
-  const prompt = c.cat === 'art' ? 'Какой артикль?' : c.cat === 'vp' ? 'Какой предлог и падеж?' : 'Как переводится?';
+  const grammar = c.cat === 'art' ? c.a + ' ' + c.d :
+    c.cat === 'vp' ? c.pr + ' + ' + c.c : '';
+  const examples = c.e.map(([de, ru]) =>
+    `<p class="study-example"><i lang="de">${E(de)}</i><span>${E(ru)}</span></p>`).join('');
   const token = c.cat + ':' + c.idx;
-  show(`<section class="study"><header class="study-head"><h1>Учить</h1>${btn('tab', 'learn', 'Разделы', 'c')}</header>
-    <div class="study-zone"><article class="card study-card"><div class="mu">${CATS[c.cat][0]}${c.l ? ' · ' + E(c.l) : ''}</div>
-    <div lang="de" class="big">${E(term)}</div><div class="mu">${prompt}</div><span class="swipe-cue" aria-hidden="true"></span></article></div>
-    <div class="study-actions">${btn('know', token + ':y', '← Знаю', 'c')}${btn('know', token + ':n', 'Не знаю →', 'c')}</div><p class="study-status" role="status">${E(status)}</p></section>`);
+  show(`<section class="study">
+    <header class="study-head"><h1>Учить</h1>${btn('tab', 'learn', 'Разделы', 'c')}</header>
+    <div class="study-zone">
+      <article class="card study-card">
+        <div class="study-term">
+          <div class="study-category">${CATS[c.cat][0]}${c.l ? ' · ' + E(c.l) : ''}</div>
+          <div lang="de" class="big">${E(term)}</div>
+          <span class="swipe-cue" aria-hidden="true"></span>
+        </div>
+        <details class="study-disclosure">
+          <summary><span>Показать ответ</span><span>Скрыть ответ</span></summary>
+          <div class="study-answer"><div class="study-translation">${grammar ? `<span lang="de">${E(grammar)}</span> · ` : ''}${E(c.t)}</div>${examples}</div>
+        </details>
+      </article>
+    </div>
+    <div class="study-actions">${btn('know', token + ':y', 'Знаю', 'c')}${btn('know', token + ':n', 'Не знаю', 'c')}</div>
+    <p class="study-status" role="status">${E(status)}</p>
+  </section>`);
 }
 function ask(c, type, flow, box, store, dir) {
   const o = type.startsWith('choice') ? L.options(c, type, c.cat === 'own' ? [...D.own, ...D.noun] : D[c.cat]) : {};
@@ -436,7 +453,7 @@ function settings() {
   <div class="card"><h2 style="margin-top:0">Способ ответов</h2>${sel('meth', [['auto', 'По этапам (сначала варианты, потом ввод)'], ['choice', 'Только варианты'], ['type', 'Только ввод вручную']], ST.method)}
   <h2>Направление вопросов</h2>${sel('dirs', [['alt', 'Чередовать'], ['de_ru', 'Немецкий → русский'], ['ru_de', 'Русский → немецкий']], ST.dir)}</div>
   <details class="card"><summary>Ручная копия прогресса</summary><p class="mu">Последняя копия: <span id="bkd">${bk}</span>.</p>${btn('bk', 'dl', 'Скачать файл', 'c')}${btn('bk', 'share', 'Поделиться файлом', 'c')}${btn('bk', 'copy', 'Скопировать текст', 'c')}<div id="bkm" class="mu"></div>
-  ${profile ? '' : `<h2>Загрузить копию</h2>${btn('imp', '', 'Выбрать файл', 'c')}${btn('impclip', '', 'Вставить из буфера', 'c')}`}</details><p class="mu">Wortschatz 2.19</p>`);
+  ${profile ? '' : `<h2>Загрузить копию</h2>${btn('imp', '', 'Выбрать файл', 'c')}${btn('impclip', '', 'Вставить из буфера', 'c')}`}</details><p class="mu">Wortschatz 2.20</p>`);
   renderCloud();
 }
 // ---------- действия ----------
@@ -551,9 +568,7 @@ document.addEventListener('word-decision', event => {
   else L.addLearning(P, k, now());
   trackActivity(k, [known ? 'known' : 'started']);
   const status = known ? 'Знакомое · проверка через 7 дней' : 'На изучении · повтор через 10 минут';
-  show(`<section class="study"><header class="study-head"><h1>Ответ</h1></header>
-    <div class="study-zone"><article class="card result">${reveal(card)}${hint(card)}</article></div>
-    ${btn('nextl', '', 'Дальше', 'p')}<p class="study-status" role="status">${status}</p></section>`);
+  newCard(status);
 });
 function sendAns() {
   if (!Q || Q.done) return; const t = $('#ans').value.trim(); if (!t) return; let r;

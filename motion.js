@@ -66,7 +66,7 @@
     if (button) choose(button);
   });
   document.addEventListener('pointerdown', e => {
-    const card = e.target.closest('.study-card');
+    const card = e.target.closest('.study-term')?.closest('.study-card');
     if (!card || card.closest('[data-leaving]') || e.button !== 0 || !e.isPrimary || e.target.closest('summary,details,button')) return;
     drag = {card, id:e.pointerId, x:e.clientX, y:e.clientY, dx:0, horizontal:false};
     card.setPointerCapture(e.pointerId);

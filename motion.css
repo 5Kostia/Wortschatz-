@@ -15,20 +15,34 @@ details[data-expanding]{overflow:hidden}
 .picker summary::after{transition:transform .32s var(--ease)}
 .picker[open] summary,.picker[data-expanding=true] summary{background:var(--active);color:var(--accent-text);border-radius:0}
 .picker label:has(input:checked),.mix-options label:has(input:checked){background:var(--active);color:var(--accent-text)}
-#app:has(.study){display:flex;flex-direction:column;overflow-x:hidden}
-.screen:has(.study),.study{display:flex;flex-direction:column;flex:1}
-.study-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#app:has(.study){display:flex;flex-direction:column;overflow:hidden;padding-bottom:12px}
+.screen:has(.study),.study{display:flex;flex-direction:column;flex:1;min-height:0}
+.screen:has(.study){animation-name:study-enter}
+@keyframes study-enter{from{opacity:.65}to{opacity:1}}
+.study-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
 .study-head h1{margin:0}
 .study-head button{width:auto;margin:0;padding:8px 12px;min-height:44px}
-.study-zone{flex:1;display:grid;align-content:center;padding:22px 0}
-.study-card{position:relative;touch-action:pan-y;user-select:none;background:linear-gradient(145deg,var(--hero),var(--s));padding:21px;border-radius:20px;box-shadow:0 6px 0 -3px var(--s2);min-height:185px;display:grid;align-content:center;gap:7px;transition:transform .28s var(--ease);cursor:grab;margin:0}
-.study-card.dragging{transition:none;cursor:grabbing}
+.study-zone{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overflow-anchor:none;overscroll-behavior:contain;padding:22px 2px 12px;padding-top:clamp(16px,calc(28dvh - 106px),160px)}
+.study-card{position:relative;background:linear-gradient(145deg,var(--hero),var(--s));padding:0;border-radius:20px;overflow:hidden;transition:transform .28s var(--ease);margin:0}
+.study-card.dragging{transition:none}
+.study-term{position:relative;min-height:145px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:16px 20px 34px;touch-action:pan-y;user-select:none;cursor:grab}
+.study-card.dragging .study-term{cursor:grabbing}
+.study-category{color:var(--mu);font-size:15px;font-weight:550}
 .study-card .big{margin:0}
-.study-example{padding-top:8px;color:var(--mu);overflow-wrap:anywhere}
-.study-card details{font-size:.92em;user-select:text}
-.study-card summary{min-height:42px;padding:10px 0;cursor:pointer}
-.swipe-cue:not(:empty){position:absolute;right:10px;top:8px;padding:3px 9px;border-radius:8px;background:var(--active);color:var(--accent-text)}
-.study-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.study-disclosure summary{list-style:none;min-height:46px;display:grid;place-items:center;padding:8px 12px;border-top:1px solid var(--ln);color:var(--accent-text);font-weight:550;cursor:pointer}
+.study-disclosure summary::-webkit-details-marker{display:none}
+.study-disclosure summary:focus-visible{outline-offset:-3px}
+.study-disclosure summary span:last-child,.study-disclosure[open] summary span:first-child{display:none}
+.study-disclosure[open] summary span:last-child{display:inline}
+.study-answer{padding:14px 20px;border-top:1px solid var(--ln);overflow-wrap:anywhere}
+.study-translation{font-size:21px;font-weight:650}
+.study-example{font-size:16px;line-height:1.45;margin:10px 0 0;padding-left:12px;border-left:2px solid var(--ln)}
+.study-example span{display:block;color:var(--mu)}
+.swipe-cue:not(:empty){position:absolute;right:10px;bottom:5px;padding:3px 9px;border-radius:8px;background:var(--active);color:var(--accent-text)}
+.study-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--ln);padding-top:4px;flex:none}
+.study-actions .btn{position:relative;margin:0;background:transparent;border:0;border-radius:0;min-height:46px;padding:8px;text-align:center}
+.study-actions .btn + .btn::before{content:"";position:absolute;left:0;top:10px;bottom:10px;border-left:1px solid var(--ln)}
+.study-actions .btn:active,.study-disclosure summary:active{background:var(--s2);transform:none}
 .study-status{text-align:center;color:var(--mu);font-size:13px;margin:0;min-height:1.6em}
 @media(prefers-reduced-motion:reduce){.study-card.dragging{rotate:none}}
 
